@@ -206,4 +206,25 @@ export default function App() {
       {loading && <p role="status">Loading items...</p>}
 
       {error && (
-        <div role="alert" style={{ color:
+        <div role="alert" style={{ color: 'crimson' }}>
+          <p>Error: {error}</p>
+          <button type="button" onClick={fetchItems}>Retry</button>
+        </div>
+      )}
+
+      {!loading && !error && (
+        selectedItem ? (
+          <ItemDetail
+            item={selectedItem}
+            onBack={() => setSelectedItem(null)}
+          />
+        ) : (
+          <ItemList
+            items={items}
+            onSelect={(item) => setSelectedItem(item)}
+          />
+        )
+      )}
+    </main>
+  );
+}
