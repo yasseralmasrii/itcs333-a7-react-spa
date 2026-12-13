@@ -1,3 +1,46 @@
+import { useState, useEffect, useCallback } from 'react';
+
+function ItemList({ items, onSelect }) {
+  if (!items || items.length === 0) {
+    return <p>No items found.</p>;
+  }
+
+  return (
+    <section aria-label="Items list">
+      <h2>All Items</h2>
+      <ul style={{ listStyle: 'none', padding: 0 }}>
+        {items.map((item) => (
+          <li
+            key={item.id}
+            style={{
+              padding: '0.75rem',
+              marginBottom: '0.5rem',
+              border: '1px solid #ddd',
+              borderRadius: '4px',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => onSelect(item)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0066cc',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              {item.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ItemDetail({ item, onBack }) {
   return (
     <section
@@ -109,3 +152,58 @@ function AddItemForm({ onAdd }) {
     </form>
   );
 }
+
+export default function App() {
+  const [items, setItems] = useState([]);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchItems = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/items');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch items (${response.status})`);
+      }
+      const data = await response.json();
+      setItems(data);
+    } catch (err) {
+      setError(err.message || 'Something went wrong while loading items.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
+
+  const handleAddItem = async (newItemData) => {
+    const response = await fetch('/api/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newItemData),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to create item (${response.status})`);
+    }
+
+    const createdItem = await response.json();
+    setItems((prevItems) => [...prevItems, createdItem]);
+  };
+
+  return (
+    <main style={{ maxWidth: '640px', margin: '2rem auto', fontFamily: 'sans-serif' }}>
+      <h1>Items</h1>
+
+      <AddItemForm onAdd={handleAddItem} />
+
+      <hr style={{ margin: '1.5rem 0' }} />
+
+      {loading && <p role="status">Loading items...</p>}
+
+      {error && (
+        <div role="alert" style={{ color:
